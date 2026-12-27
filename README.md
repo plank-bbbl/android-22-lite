@@ -22,3 +22,6 @@ chmod +x android22lite-arm64 && ./android22lite-arm64
 
 ## License
 MIT © 2026 鈴木
+
+## 配套启动 APP
+`app/` 是启动器 APK 源码：自己导入 system.img（可选 ramdisk.img、内核 zImage），生成 QEMU 启动命令，复制到 Termux 运行（先 `pkg install qemu-system-arm-headless`），画面走 VNC 127.0.0.1:5901。QEMU 不内置（太大），靠 Termux。Release 附 APK。
