@@ -24,4 +24,10 @@ chmod +x android22lite-arm64 && ./android22lite-arm64
 MIT © 2026 鈴木
 
 ## 配套启动 APP
-`app/` 是启动器 APK 源码：自己导入 system.img（可选 ramdisk.img、内核 zImage），生成 QEMU 启动命令，复制到 Termux 运行（先 `pkg install qemu-system-arm-headless`），画面走 VNC 127.0.0.1:5901。QEMU 不内置（太大），靠 Termux。Release 附 APK。
+`app/` 是启动器 APK 源码：**QEMU 和内核都内置，不用 Termux**。自己导入 system.img，点「启动」APP 内直接跑 QEMU（versatilepb + arm926 + 256MB），VNC 画面在 APP 内显示（可触摸，有返回/主页/菜单键），串口日志在下方。
+
+- 内置 QEMU：arm64 `qemu-system-arm` 11.1.4，取自 Termux 包及依赖闭包（71 个 .so，库名去版本号、修补 DT_NEEDED/RUNPATH），以 native library 形式打包解压到可执行目录直接 exec。来源与许可证见 `app/NOTICE.md`。
+- 内置内核：Linux 5.10.276 versatile 自编译 zImage + versatile-pb.dtb，开了 binder/ashmem/fbdev（DRM PL111 仿真 800x600）/MMC/PS2 等；宿主 QEMU 验证过内核能启动、/dev/binder|ashmem|fb0 齐全。
+- 内置 ramdisk.img（本项目 AOSP 编译产物）。
+- APK 约 25MB（arm64 only）。构建：备好 `app/jniLibs/` 与 `app/assets/`（不进 git，见 build-apk.sh 注释）后跑 `app/build-apk.sh`。
+- 没真机实测：APP 内 QEMU 能否在你的手机上跑起来、system.img（YAFFS）能否进桌面都未验证，报错截图/日志发我。

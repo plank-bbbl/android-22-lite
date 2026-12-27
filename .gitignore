@@ -1,0 +1,5 @@
+app/jniLibs/
+app/assets/
+app/build/
+app/*.apk
+app/*.idsig
