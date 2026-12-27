@@ -1,0 +1,41 @@
+name: Build
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gcc -O2 -static -o android22lite-linux src/main.c
+      - uses: actions/upload-artifact@v4
+        with: {name: linux, path: android22lite-linux}
+  arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install ziglang && python3 -m ziglang cc -target aarch64-linux-musl -O2 -s -static -o android22lite-arm64 src/main.c
+      - uses: actions/upload-artifact@v4
+        with: {name: arm64, path: android22lite-arm64}
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: g++ -O2 -static -o android22lite.exe src/main.c
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: android22lite.exe}
+  release:
+    needs: [linux, arm64, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: dist, merge-multiple: true}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
