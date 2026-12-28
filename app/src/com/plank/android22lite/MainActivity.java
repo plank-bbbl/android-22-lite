@@ -55,7 +55,8 @@ public class MainActivity extends Activity {
     }
     boolean extractAsset(String asset, File out){
         try{
-            if(out.exists() && out.length()>0) return true;
+            // 每次启动都覆盖,保证 APP 升级后内置内核/ramdisk 是新版
+            // (旧版缓存会让新 APP 还跑旧内核)
             out.getParentFile().mkdirs();
             InputStream in=getAssets().open(asset);
             FileOutputStream o=new FileOutputStream(out);
@@ -105,7 +106,9 @@ public class MainActivity extends Activity {
                 "-dtb",f("versatile-pb.dtb").getAbsolutePath(),
                 "-initrd",f("ramdisk.img").getAbsolutePath(),
                 "-append","console=ttyAMA0,115200 androidboot.hardware=versatile androidboot.console=ttyAMA0 root=/dev/ram0 rw init=/init",
-                "-drive","file="+f("system.img").getAbsolutePath()+",format=raw,if=sd",
+                // versatilepb 的 SD/USB 存储在 QEMU 里探测不到,system.img(ext2,64MiB)
+                // 走板载 CFI flash(-pflash),内核 MTD -> /dev/block/mtdblock0
+                "-pflash",f("system.img").getAbsolutePath(),
                 "-nic","user,model=smc91c111",
                 "-usb","-device","usb-tablet","-device","usb-kbd",
                 "-vnc","127.0.0.1:1",

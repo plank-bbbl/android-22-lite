@@ -28,6 +28,8 @@ MIT © 2026 鈴木
 
 - 内置 QEMU：arm64 `qemu-system-arm` 11.1.4，取自 Termux 包及依赖闭包（71 个 .so，库名去版本号、修补 DT_NEEDED/RUNPATH），以 native library 形式打包解压到可执行目录直接 exec。来源与许可证见 `app/NOTICE.md`。
 - 内置内核：Linux 5.10.276 versatile 自编译 zImage + versatile-pb.dtb，开了 binder/ashmem/fbdev（DRM PL111 仿真 800x600）/MMC/PS2 等；宿主 QEMU 验证过内核能启动、/dev/binder|ashmem|fb0 齐全。
-- 内置 ramdisk.img（本项目 AOSP 编译产物）。
+- 内置 ramdisk.img：init.rc 改挂 ext2 /system（SD/USB 存储在 versatilepb 上探测不到，system.img 走板载 CFI flash `-pflash`，MTD /dev/block/mtdblock0），/data /cache 用 tmpfs，vold/ril 禁用。
+- system.img 是 ext2 64MiB（YAFFS 原版转制；services.jar 打了补丁：BatteryService native_update 跳过、低电量关机检查关闭、MountService 等 vold 改直接返回）。内核 binder 按 32 位协议 v7 重编（-DBINDER_IPC_32BIT），不然 servicemanager 直接退出重启。
+- 宿主 QEMU 8.2.2 已验证进 Launcher2 桌面（状态栏+壁纸+搜索框，约 2 分半）。
 - APK 约 25MB（arm64 only）。构建：备好 `app/jniLibs/` 与 `app/assets/`（不进 git，见 build-apk.sh 注释）后跑 `app/build-apk.sh`。
-- 没真机实测：APP 内 QEMU 能否在你的手机上跑起来、system.img（YAFFS）能否进桌面都未验证，报错截图/日志发我。
+- 没真机实测：APP 内 QEMU 在手机上能否跑到桌面未验证（宿主 QEMU 已验证），报错截图/日志发我。旧版 YAFFS system.img 不要再导入，用新版 ext2 的。
