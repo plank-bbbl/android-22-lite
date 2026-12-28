@@ -64,10 +64,32 @@ public class MainActivity extends Activity {
             o.close(); in.close(); return true;
         }catch(Exception e){ appendLog("内置文件缺失 "+asset+": "+e+"\n"); return false; }
     }
+    // QEMU 的 SD 卡大小必须是 2 的幂(如 64MiB),56.2MiB 会报
+    // "Invalid SD card size"。启动前把 APP 私有目录里的副本末尾补零
+    // 延长到下一个 2 的幂;已是 2 的幂则不动。补的是导入副本,
+    // 不影响用户原文件。
+    boolean padSystemImg(){
+        File img=f("system.img");
+        long len=img.length();
+        if(len<=0){ appendLog("system.img 为空,重新导入\n"); return false; }
+        long target=1;
+        while(target<len) target<<=1;
+        if(target==len) return true;
+        try{
+            RandomAccessFile raf=new RandomAccessFile(img,"rw");
+            raf.setLength(target);
+            raf.close();
+            appendLog("system.img 补齐: "+len+" -> "+target+" 字节 ("
+                +(target/1048576)+"MiB,2 的幂)\n");
+            runOnUiThread(this::refresh);
+            return img.length()==target;
+        }catch(Exception e){ appendLog("system.img 补齐失败: "+e+"\n"); return false; }
+    }
     void startQemu(){
         if(qemu!=null){ appendLog("已在运行\n"); return; }
         if(!f("system.img").exists()){ appendLog("先导入 system.img\n"); return; }
         new Thread(()->{
+            if(!padSystemImg()) return;
             boolean ok=true;
             ok&=extractAsset("zImage", f("zImage"));
             ok&=extractAsset("versatile-pb.dtb", f("versatile-pb.dtb"));
